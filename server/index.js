@@ -1,1 +1,4 @@
-console.log("Hello Server");
+const express = require("express");
+const databaseConnection = require("./database")
+//Database
+databaseConnection();
