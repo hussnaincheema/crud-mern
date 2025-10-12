@@ -31,4 +31,48 @@ const handleBookStoreController = async (req, res) => {
   }
 };
 
-module.exports = { handleBookStoreController };
+const handleBooksController = async (req, res) => {
+  try {
+    const books = await Book.find({});
+
+    return res.status(200).json({
+      Message: "All Books Fetched Successfully",
+      Success: true,
+      TotalCount: books.length,
+      books: books,
+    });
+  } catch (error) {
+    return res.status(500).json({ Message: error.message, Success: false });
+  }
+};
+
+const handleDeleteBookController = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const deletedBook = await Book.findByIdAndDelete(id);
+
+    if (!deletedBook) {
+      return res.status(404).json({
+        Message: "Book not found",
+        Success: false,
+      });
+    }
+
+    return res.status(200).json({
+      Message: "Book deleted successfully",
+      Success: true,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      Message: error.message,
+      Success: false,
+    });
+  }
+};
+
+module.exports = {
+  handleBookStoreController,
+  handleBooksController,
+  handleDeleteBookController,
+};
