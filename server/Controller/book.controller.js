@@ -71,8 +71,46 @@ const handleDeleteBookController = async (req, res) => {
   }
 };
 
+const handleUpdateBookController = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updateData = req.body;
+
+    // Check if book exists
+    const existingBook = await Book.findById(id);
+    if (!existingBook) {
+      return res.status(404).json({
+        Message: "Book not found",
+        Success: false,
+      });
+    }
+
+    // Update the book
+    const updatedBook = await Book.findByIdAndUpdate(
+      id,
+      updateData,
+      { 
+        new: true, // Return updated document
+        runValidators: true // Run model validations
+      }
+    );
+
+    return res.status(200).json({
+      Message: "Book updated successfully",
+      Success: true,
+      updatedBook: updatedBook,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      Message: error.message,
+      Success: false,
+    });
+  }
+};
+
 module.exports = {
   handleBookStoreController,
   handleBooksController,
   handleDeleteBookController,
+  handleUpdateBookController
 };
