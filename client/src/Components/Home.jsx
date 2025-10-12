@@ -15,6 +15,7 @@ const Home = () => {
   const [loading, setLoading] = useState(false);
   const [books, setBooks] = useState([]);
   const [deletingId, setDeletingId] = useState(null);
+  const [editingId, setEditingId] = useState(null);
 
   useEffect(() => {
     fetchBooks();
@@ -65,27 +66,49 @@ const Home = () => {
 
     setLoading(true);
     try {
-      const bookResponse = await baseUrl.post("/book/addbook", bookForm);
-      console.log("Add Book Response:", bookResponse.data);
+      if (editingId) {
+        // UPDATE existing book - USING PUT METHOD
+        const updateResponse = await baseUrl.put(
+          `/book/books/${editingId}`,
+          bookForm
+        );
+        console.log("Update Book Response:", updateResponse.data);
 
-      if (bookResponse.data.Success) {
-        await fetchBooks();
-
-        // Reset form
-        setBookForm({
-          BookName: "",
-          BookTitle: "",
-          Author: "",
-          SellingPrice: "",
-          PublishDate: "",
-        });
-
-        toast.success("Book added successfully!");
+        if (updateResponse.data.Success) {
+          await fetchBooks();
+          setBookForm({
+            BookName: "",
+            BookTitle: "",
+            Author: "",
+            SellingPrice: "",
+            PublishDate: "",
+          });
+          setEditingId(null);
+          toast.success("Book updated successfully!");
+        } else {
+          toast.error(updateResponse.data.Message || "Failed to update book");
+        }
       } else {
-        toast.error(bookResponse.data.Message || "Failed to add book");
+        // CREATE new book
+        const bookResponse = await baseUrl.post("/book/addbook", bookForm);
+        console.log("Add Book Response:", bookResponse.data);
+
+        if (bookResponse.data.Success) {
+          await fetchBooks();
+          setBookForm({
+            BookName: "",
+            BookTitle: "",
+            Author: "",
+            SellingPrice: "",
+            PublishDate: "",
+          });
+          toast.success("Book added successfully!");
+        } else {
+          toast.error(bookResponse.data.Message || "Failed to add book");
+        }
       }
     } catch (error) {
-      console.error("Error adding book:", error);
+      console.error("Error saving book:", error);
       if (error.code === "ERR_NETWORK") {
         toast.error(
           "Cannot connect to server. Please check if backend is running."
@@ -93,7 +116,7 @@ const Home = () => {
       } else {
         toast.error(
           error.response?.data?.Message ||
-            "Failed to add book. Please try again."
+            "Failed to save book. Please try again."
         );
       }
     } finally {
@@ -118,6 +141,32 @@ const Home = () => {
       } finally {
         setDeletingId(null);
       }
+    }
+  };
+
+  const handleUpdate = async (bookId) => {
+    try {
+      // Find the book to update
+      const bookToUpdate = books.find((book) => book._id === bookId);
+      if (bookToUpdate) {
+        // Pre-fill the form with existing data
+        setBookForm({
+          BookName: bookToUpdate.BookName,
+          BookTitle: bookToUpdate.BookTitle,
+          Author: bookToUpdate.Author,
+          SellingPrice: bookToUpdate.SellingPrice,
+          PublishDate: bookToUpdate.PublishDate,
+        });
+
+        // Store the editing ID for the submit function
+        setEditingId(bookId);
+
+        // Scroll to form
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    } catch (error) {
+      console.error("Error preparing update:", error);
+      toast.error("Failed to load book data for editing");
     }
   };
 
@@ -202,6 +251,8 @@ const Home = () => {
                   <div className="absolute top-0 left-0 w-5 h-5 border-2 border-transparent border-t-white rounded-full animate-spin"></div>
                 </div>
               </div>
+            ) : editingId ? (
+              "UPDATE"
             ) : (
               "SUBMIT"
             )}
@@ -250,7 +301,7 @@ const Home = () => {
                       {book.Author || "N/A"}
                     </td>
                     <td className="whitespace-nowrap px-6 py-3">
-                      ${book.SellingPrice || "0"}
+                      {book.SellingPrice || "0"}
                     </td>
                     <td className="whitespace-nowrap px-6 py-3">
                       {book.PublishDate
@@ -258,12 +309,24 @@ const Home = () => {
                         : "N/A"}
                     </td>
                     <td className="whitespace-nowrap px-6 py-3">
-                      <button
-                        onClick={() => handleDelete(book._id)}
-                        className="bg-red-500 text-white px-3 py-1 rounded text-sm hover:bg-red-600"
-                      >
-                        Delete
-                      </button>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => handleUpdate(book._id)}
+                          disabled={loading && editingId === book._id}
+                          className="bg-blue-500 text-white px-3 py-1 rounded text-sm hover:bg-blue-600 disabled:bg-gray-400"
+                        >
+                          {loading && editingId === book._id
+                            ? "Loading..."
+                            : "Update"}
+                        </button>
+                        <button
+                          onClick={() => handleDelete(book._id)}
+                          disabled={deletingId === book._id}
+                          className="bg-red-500 text-white px-3 py-1 rounded text-sm hover:bg-red-600 disabled:bg-gray-400"
+                        >
+                          {deletingId === book._id ? "Deleting..." : "Delete"}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
